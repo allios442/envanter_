@@ -3,26 +3,45 @@
 namespace App\Http\Controllers;
 
 use App\Models\Departman;
+use App\Models\Kisi;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class DepartmanController extends Controller
 {
     /**
-     * Departman sekmeleri + seçili departmanın kişileri.
-     * {departman} verilmezse ilk departman açılır.
+     * Tüm kullanıcıları veya seçili departmandaki kullanıcıları gösterir.
      */
-    public function goster(?Departman $departman = null): View
+    public function goster(Request $request, ?Departman $departman = null): View
     {
-        // Sekmeler: her departman ve kişi sayısı
-        $departmanlar = Departman::withCount('kisiler')->orderBy('departman_ad')->get();
+        $arama = trim($request->validate([
+            'arama' => ['nullable', 'string', 'max:100'],
+        ])['arama'] ?? '');
+        $aranan = Str::lower($arama);
 
-        $aktif = $departman ?? $departmanlar->first();
+        $departmanlar = Departman::orderBy('departman_ad')->get();
 
-        // Seçili departmanın kişileri ve her kişinin cihazları (N+1 önlemek için with)
-        $kisiler = $aktif
-            ? $aktif->kisiler()->with('cihazlar.tur')->orderBy('ad')->orderBy('soyad')->get()
-            : collect();
+        $aktif = $departman;
 
-        return view('departman.goster', compact('departmanlar', 'aktif', 'kisiler'));
+        $kisiler = ($aktif ? $aktif->kisiler() : Kisi::query())
+            ->with(['departman', 'cihazlar.tur'])
+            ->when($aranan !== '', function (Builder $query) use ($aranan): void {
+                $aramaDeseni = "%{$aranan}%";
+
+                $query->where(function (Builder $query) use ($aramaDeseni): void {
+                    $query->whereRaw("LOWER(ad || ' ' || soyad) LIKE ?", [$aramaDeseni])
+                        ->orWhereRaw('LOWER(pozisyon) LIKE ?', [$aramaDeseni])
+                        ->orWhereHas('departman', function (Builder $departmanSorgusu) use ($aramaDeseni): void {
+                            $departmanSorgusu->whereRaw('LOWER(departman_ad) LIKE ?', [$aramaDeseni]);
+                        });
+                });
+            })
+            ->orderBy('ad')
+            ->orderBy('soyad')
+            ->get();
+
+        return view('departman.goster', compact('departmanlar', 'aktif', 'kisiler', 'arama'));
     }
 }

@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Pozisyon extends Model
 {
     protected $table = 'pozisyon';
+
     protected $primaryKey = 'pozisyon_id';
+
     public $timestamps = false;
+
     protected $fillable = ['pozisyon_ad'];
 
     // kisiler.pozisyon = pozisyon.pozisyon_ad

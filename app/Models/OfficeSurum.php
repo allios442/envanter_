@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class OfficeSurum extends Model
 {
     protected $table = 'office_surum';
+
     protected $primaryKey = 'office_id';
+
     public $timestamps = false;
+
     protected $fillable = ['office_surum'];
 
     public function cihazlar(): HasMany

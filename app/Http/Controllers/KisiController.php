@@ -12,21 +12,26 @@ use Illuminate\Support\Facades\DB;
 class KisiController extends Controller
 {
     /**
-     * Departman sekmesinden yeni kişi ekler.
+     * Seçili departmandan veya tüm kullanıcılar sayfasından yeni kişi ekler.
      */
-    public function store(Request $request, Departman $departman): RedirectResponse
+    public function store(Request $request, ?Departman $departman = null): RedirectResponse
     {
         $veri = $this->dogrula($request);
-        $veri['departman_id'] = $departman->departman_id;
+        $veri['departman_id'] = $departman?->departman_id ?? $request->validate([
+            'departman_id' => ['required', 'integer', 'exists:departman,departman_id'],
+        ])['departman_id'];
 
         Kisi::create($veri);
 
-        return redirect()->route('departman.goster', $departman)
-            ->with('basari', 'Kişi eklendi.');
+        $redirect = $departman
+            ? redirect()->route('departman.goster', $departman)
+            : redirect()->route('departman.goster');
+
+        return $redirect->with('basari', 'Kişi eklendi.');
     }
 
     /**
-     * Kişiyi günceller. Departman değiştirilirse kişi yeni departmanın sekmesine geçer.
+     * Kullanıcıyı günceller ve tüm kullanıcılar görünümündeki liste bağlamını korur.
      */
     public function update(Request $request, Kisi $kisi): RedirectResponse
     {
@@ -37,14 +42,17 @@ class KisiController extends Controller
 
         $kisi->update($veri);
 
-        return redirect()->route('departman.goster', $kisi->departman_id)
-            ->with('basari', 'Kişi güncellendi.');
+        $redirect = $request->boolean('tum_departmanlar')
+            ? redirect()->route('departman.goster')
+            : redirect()->route('departman.goster', $kisi->departman_id);
+
+        return $redirect->with('basari', 'Kişi güncellendi.');
     }
 
     /**
      * Kişiyi siler. Üzerindeki cihazlar silinmez, "atanmamış" duruma getirilir.
      */
-    public function destroy(Kisi $kisi): RedirectResponse
+    public function destroy(Request $request, Kisi $kisi): RedirectResponse
     {
         $departmanId = $kisi->departman_id;
 
@@ -53,20 +61,23 @@ class KisiController extends Controller
             $kisi->delete();
         });
 
-        return redirect()->route('departman.goster', $departmanId)
-            ->with('basari', 'Kişi silindi, cihazları atanmamış duruma alındı.');
+        $redirect = $request->boolean('tum_departmanlar')
+            ? redirect()->route('departman.goster')
+            : redirect()->route('departman.goster', $departmanId);
+
+        return $redirect->with('basari', 'Kişi silindi, cihazları atanmamış duruma alındı.');
     }
 
     private function dogrula(Request $request): array
     {
         return $request->validate([
-            'ad'       => ['required', 'string', 'max:50'],
-            'soyad'    => ['required', 'string', 'max:50'],
+            'ad' => ['required', 'string', 'max:50'],
+            'soyad' => ['required', 'string', 'max:50'],
             'pozisyon' => ['nullable', 'string', 'max:70'],
         ], [
-            'ad.required'    => 'Ad alanı zorunludur.',
+            'ad.required' => 'Ad alanı zorunludur.',
             'soyad.required' => 'Soyad alanı zorunludur.',
-            'max'            => ':attribute en fazla :max karakter olabilir.',
+            'max' => ':attribute en fazla :max karakter olabilir.',
         ]);
     }
 }

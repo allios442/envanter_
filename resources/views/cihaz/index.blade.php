@@ -11,7 +11,7 @@
 {{-- ===== Filtre Formu (GET ile gönderilir) ===== --}}
 <form method="GET" action="{{ route('cihaz.index') }}" class="card card-body mb-3">
     <div class="row g-2">
-        <div class="col-md-3">
+        <div class="col-md-4">
             <label class="form-label">Demirbaş Türü</label>
             <select name="demirbas_turu" class="form-select">
                 <option value="">Tümü</option>
@@ -60,19 +60,6 @@
             </select>
         </div> -->
 
-        <div class="col-md-2">
-            <label class="form-label">Departman</label>
-            <select name="departman" class="form-select">
-                <option value="">Tümü</option>
-                @foreach ($departmanlar as $d)
-                    <option value="{{ $d->departman_id }}"
-                        @selected((string) ($filtre['departman'] ?? '') === (string) $d->departman_id)>
-                        {{ $d->departman_ad }}
-                    </option>
-                @endforeach
-            </select>
-        </div>
-
         <!-- <div class="col-md-2">
             <label class="form-label">Domain'de mi?</label>
             <select name="domaindemi" class="form-select">
@@ -82,12 +69,16 @@
             </select>
         </div> -->
 
-        <div class="col-md-6">
+        <div class="col-md-5">
             <label class="form-label">Ara (etiket, model, bilgisayar adı, seri no, IP, MAC, CPU, kullanıcı)</label>
             <input type="text" name="arama" class="form-control" value="{{ $filtre['arama'] ?? '' }}">
         </div>
 
-        <div class="col-md-4 d-flex gap-2 align-items-end">
+        @if (filled($filtre['departman'] ?? null))
+            <input type="hidden" name="departman" value="{{ $filtre['departman'] }}">
+        @endif
+
+        <div class="col-md-3 d-flex gap-2 align-items-end">
             <button type="submit" class="btn btn-dark w-100">Filtrele</button>
             <a href="{{ route('cihaz.index') }}" class="btn btn-outline-secondary w-100">Temizle</a>
         </div>
@@ -100,14 +91,10 @@
         <table class="table table-striped table-hover align-middle mb-0">
             <thead class="table-dark">
                 <tr>
-                    <th>Etiket</th>
+                    <th>ID</th>
                     <th>Kullanıcı</th>
                     <th>Tür</th>
-                    <th>Marka</th>
-                    <th>Model</th>
-                    <th>Bilgisayar Adı</th>
-                    <th>İşletim Sistemi</th>
-                    <th>Departman</th>
+                    <th>Durum</th>
                     <th class="text-end">İşlemler</th>
                 </tr>
             </thead>
@@ -117,11 +104,7 @@
                         <td><strong>{{ $cihaz->etiket }}</strong></td>
                         <td>{{ $cihaz->kisi?->tam_ad ?: '-' }}</td>
                         <td>{{ $cihaz->tur?->demirbas_turu ?? '-' }}</td>
-                        <td>{{ $cihaz->marka ?? '-' }}</td>
-                        <td>{{ $cihaz->model ?? '-' }}</td>
-                        <td>{{ $cihaz->bilgisayar_adi ?? '-' }}</td>
-                        <td>{{ $cihaz->isletim?->isletim_sistemi ?? '-' }}</td>
-                        <td>{{ $cihaz->kisi?->departman?->departman_ad ?? '-' }}</td>
+                        <td class="small">{{ filled($cihaz->durum) ? $cihaz->durum : '-' }}</td>
                         <td class="text-end text-nowrap">
                             <a href="{{ route('cihaz.show', $cihaz) }}" class="btn btn-sm btn-info">Detay</a>
                             <a href="{{ route('cihaz.edit', $cihaz) }}" class="btn btn-sm btn-warning">Düzenle</a>
@@ -136,7 +119,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="9" class="text-center text-muted py-4">Kayıt bulunamadı.</td>
+                        <td colspan="5" class="text-center text-muted py-4">Kayıt bulunamadı.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -9,13 +9,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class Cihaz extends Model
 {
     protected $table = 'cihaz';
+
     protected $primaryKey = 'etiket';   // PK: etiket numarası
+
     public $incrementing = false;       // serial değil, elle girilir
+
     protected $keyType = 'int';
+
     public $timestamps = false;
 
     protected $fillable = [
-        'etiket','kullanici', 'demirbas_turu', 'marka', 'model', 'cpu', 'hdd', 'ekran_karti',
+        'etiket', 'kullanici', 'demirbas_turu', 'marka', 'model', 'cpu', 'hdd', 'ekran_karti',
         'seri_no', 'bilgisayar_adi', 'dhcp', 'ip', 'lan_mac', 'wifi_mac',
         'cizim_1', 'cizim_2', 'cizim_3', 'kasa_uzerindeki_etiket', 'netsis',
         'synolog', 'kasper', 'office_surum', 'office_key', 'isletim_sistemi',
@@ -24,9 +28,9 @@ class Cihaz extends Model
 
     // Boolean kolonlar PHP tarafında true/false olarak okunur
     protected $casts = [
-        'dhcp'       => 'boolean',
-        'netsis'     => 'boolean',
-        'kasper'     => 'boolean',
+        'dhcp' => 'boolean',
+        'netsis' => 'boolean',
+        'kasper' => 'boolean',
         'domaindemi' => 'boolean',
     ];
 
@@ -60,7 +64,7 @@ class Cihaz extends Model
     // cihaz.kullanici -> kisiler.kisi_id
     public function kisi(): BelongsTo
     {
-    return $this->belongsTo(Kisi::class, 'kullanici', 'kisi_id');
+        return $this->belongsTo(Kisi::class, 'kullanici', 'kisi_id');
     }
 
     /**
@@ -78,14 +82,13 @@ class Cihaz extends Model
                 fn ($q) => $q->where('domaindemi', $filtre['domaindemi'] === '1'))
             // Genel arama (PostgreSQL ILIKE: büyük/küçük harf duyarsız)
             // Departman filtresi: cihazın kullanıcısının departmanına göre
-            ->when($filtre['departman'] ?? null, fn ($q, $v) =>
-                $q->whereHas('kisi', fn ($k) => $k->where('departman_id', $v)))
+            ->when($filtre['departman'] ?? null, fn ($q, $v) => $q->whereHas('kisi', fn ($k) => $k->where('departman_id', $v)))
             ->when($filtre['arama'] ?? null, function ($q, $v) {
                 $q->where(function ($alt) use ($v) {
                     // etiket sayısal olduğu için metne çevrilerek aranır
                     $alt->whereRaw('CAST(etiket AS TEXT) ILIKE ?', ["%{$v}%"]);
                     $alt->orWhereHas('kisi', fn ($k) => $k->where('ad', 'ILIKE', "%{$v}%")
-                                       ->orWhere('soyad', 'ILIKE', "%{$v}%"));
+                        ->orWhere('soyad', 'ILIKE', "%{$v}%"));
                     foreach (['model', 'bilgisayar_adi', 'seri_no', 'ip', 'lan_mac', 'wifi_mac', 'cpu', 'kullanici_adi'] as $kolon) {
                         $alt->orWhere($kolon, 'ILIKE', "%{$v}%");
                     }

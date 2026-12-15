@@ -4,13 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Cihaz;
 use App\Models\DemirbasTuru;
+use App\Models\Departman;
 use App\Models\IsletimSistemi;
+use App\Models\Kisi;
 use App\Models\OfficeSurum;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use App\Models\Departman;
-use App\Models\Kisi;
 
 class CihazController extends Controller
 {
@@ -33,7 +33,7 @@ class CihazController extends Controller
             'demirbas_turu', 'marka', 'isletim_sistemi', 'office_surum', 'domaindemi', 'departman', 'arama',
         ]);
 
-        $cihazlar = Cihaz::with(['tur', 'isletim',  'kisi']) // N+1 sorgu sorununu önler
+        $cihazlar = Cihaz::with(['tur', 'kisi']) // N+1 sorgu sorununu önler
             ->filtrele($filtre)
             ->orderBy('etiket')
             ->paginate(10)
@@ -72,7 +72,10 @@ class CihazController extends Controller
     {
         $cihaz->load(['tur', 'isletim', 'office', 'kisi.departman']);
 
-        return view('cihaz.show', compact('cihaz'));
+        return view('cihaz.show', [
+            'cihaz' => $cihaz,
+            'departmanlar' => Departman::orderBy('departman_ad')->get(),
+        ]);
     }
 
     /**
@@ -110,10 +113,10 @@ class CihazController extends Controller
     private function secenekler(): array
     {
         return [
-            'turler'       => DemirbasTuru::orderBy('demirbas_turu')->get(),
-            'isletimler'   => IsletimSistemi::orderBy('isletim_sistemi')->get(),
-            'officeler'    => OfficeSurum::orderBy('office_surum')->get(),
-            'kisiler'      => Kisi::with('departman')->orderBy('ad')->orderBy('soyad')->get(),
+            'turler' => DemirbasTuru::orderBy('demirbas_turu')->get(),
+            'isletimler' => IsletimSistemi::orderBy('isletim_sistemi')->get(),
+            'officeler' => OfficeSurum::orderBy('office_surum')->get(),
+            'kisiler' => Kisi::with('departman')->orderBy('ad')->orderBy('soyad')->get(),
             'departmanlar' => Departman::orderBy('departman_ad')->get(),
         ];
     }
@@ -127,13 +130,13 @@ class CihazController extends Controller
         $kurallar = array_fill_keys(self::METIN_ALANLARI, ['nullable', 'string', 'max:50']);
 
         $kurallar += [
-            'demirbas_turu'   => ['required', 'integer', 'exists:demirbas_turu,demirbas_id'],
-            'marka'           => ['required', 'string', 'max:50'],
-            'model'           => ['required', 'string', 'max:50'],
-            'ip'              => ['nullable', 'ip'], // Serbest metin isterseniz 'string','max:50' yapın
-            'office_surum'    => ['nullable', 'integer', 'exists:office_surum,office_id'],
+            'demirbas_turu' => ['required', 'integer', 'exists:demirbas_turu,demirbas_id'],
+            'marka' => ['required', 'string', 'max:50'],
+            'model' => ['required', 'string', 'max:50'],
+            'ip' => ['nullable', 'ip'], // Serbest metin isterseniz 'string','max:50' yapın
+            'office_surum' => ['nullable', 'integer', 'exists:office_surum,office_id'],
             'isletim_sistemi' => ['nullable', 'integer', 'exists:isletim_sistemi,isletim_id'],
-            'kullanici'       => ['nullable', 'integer', 'exists:kisiler,kisi_id'],
+            'kullanici' => ['nullable', 'integer', 'exists:kisiler,kisi_id'],
         ];
 
         // Etiket (PK) smallint olduğu için en fazla 32767
@@ -142,25 +145,25 @@ class CihazController extends Controller
         }
 
         $mesajlar = [
-            'required'   => ':attribute alanı zorunludur.',
-            'max'        => ':attribute en fazla :max karakter olabilir.',
+            'required' => ':attribute alanı zorunludur.',
+            'max' => ':attribute en fazla :max karakter olabilir.',
             'etiket.max' => 'Etiket numarası en fazla 32767 olabilir.',
             'etiket.min' => 'Etiket numarası en az 1 olmalıdır.',
-            'integer'    => ':attribute sayı olmalıdır.',
-            'unique'     => 'Bu etiket numarası zaten kayıtlı.',
-            'exists'     => 'Seçilen :attribute geçersiz.',
-            'ip'         => 'Geçerli bir IP adresi giriniz.',
+            'integer' => ':attribute sayı olmalıdır.',
+            'unique' => 'Bu etiket numarası zaten kayıtlı.',
+            'exists' => 'Seçilen :attribute geçersiz.',
+            'ip' => 'Geçerli bir IP adresi giriniz.',
         ];
 
         $etiketler = [
-            'etiket'          => 'Etiket no',
-            'demirbas_turu'   => 'Demirbaş türü',
-            'marka'           => 'Marka',
-            'model'           => 'Model',
-            'office_surum'    => 'Office sürümü',
+            'etiket' => 'Etiket no',
+            'demirbas_turu' => 'Demirbaş türü',
+            'marka' => 'Marka',
+            'model' => 'Model',
+            'office_surum' => 'Office sürümü',
             'isletim_sistemi' => 'İşletim sistemi',
-            'kullanici'       => 'Kullanıcı',
-            'departman'       => 'Departman',
+            'kullanici' => 'Kullanıcı',
+            'departman' => 'Departman',
 
         ];
 

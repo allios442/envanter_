@@ -9,8 +9,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Kisi extends Model
 {
     protected $table = 'kisiler';
+
     protected $primaryKey = 'kisi_id';
+
     public $timestamps = false;
+
     protected $fillable = ['ad', 'soyad', 'pozisyon', 'departman_id'];
 
     // Kişi -> Departman
