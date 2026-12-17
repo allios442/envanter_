@@ -4,7 +4,11 @@
 
 @section('icerik')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3 class="mb-0">Cihaz Envanteri <small class="text-muted fs-6">({{ $cihazlar->total() }} kayıt)</small></h3>
+    <h3 class="mb-0">
+        Cihaz Envanteri
+        <small class="text-muted fs-6">— {{ $departmanBasligi }}</small>
+        <small class="text-muted fs-6">({{ $cihazlar->total() }} kayıt)</small>
+    </h3>
     <a href="{{ route('cihaz.create') }}" class="btn btn-primary">+ Yeni Cihaz</a>
 </div>
 

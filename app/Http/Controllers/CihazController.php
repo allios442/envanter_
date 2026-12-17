@@ -40,10 +40,21 @@ class CihazController extends Controller
             ->withQueryString(); // Sayfa değişince filtreler korunur
 
         $markalar = Cihaz::whereNotNull('marka')->distinct()->orderBy('marka')->pluck('marka');
+        $secenekler = $this->secenekler();
+        $departmanSecili = filled($filtre['departman'] ?? null);
+        $aktifDepartman = $departmanSecili
+            ? $secenekler['departmanlar']->first(
+                fn (Departman $departman): bool => (string) $departman->departman_id === (string) $filtre['departman']
+            )
+            : null;
 
         return view('cihaz.index', array_merge(
             compact('cihazlar', 'markalar', 'filtre'),
-            $this->secenekler()
+            $secenekler,
+            [
+                'departmanBasligi' => $aktifDepartman?->departman_ad
+                    ?? ($departmanSecili ? 'Departman bulunamadı' : 'Tüm Departmanlar'),
+            ]
         ));
     }
 

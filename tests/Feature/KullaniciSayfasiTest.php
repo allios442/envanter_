@@ -161,11 +161,22 @@ it('filters devices by department from the sidebar', function () {
         ->assertSee('Tür')
         ->assertSee('Durum')
         ->assertSee('İşlemler')
+        ->assertSee('— Finans', false)
         ->assertSee('101')
         ->assertSee('Atandı')
         ->assertDontSee('202')
         ->assertDontSee('Boşta')
         ->assertSee('Satış');
+});
+
+it('shows all departments beside the device inventory title when no department is selected', function () {
+    DB::table('departman')->insert([
+        ['departman_id' => 1, 'departman_ad' => 'Finans'],
+    ]);
+
+    $this->get(route('cihaz.index'))
+        ->assertOk()
+        ->assertSee('— Tüm Departmanlar', false);
 });
 
 it('creates a user in the selected department from the all-users page', function () {
