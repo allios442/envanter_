@@ -29,33 +29,60 @@ class CihazController extends Controller
      */
     public function index(Request $request): View
     {
-        $filtre = $request->only([
-            'demirbas_turu', 'marka', 'isletim_sistemi', 'office_surum', 'domaindemi', 'departman', 'arama',
-        ]);
+        $filtre = $request->only(['demirbas_turu', 'departman', 'arama']);
+        $siralama = $request->query('siralama', 'etiket');
+        if (! in_array($siralama, ['etiket', 'kullanici', 'tur', 'departman'], true)) {
+            $siralama = 'etiket';
+        }
 
-        $cihazlar = Cihaz::with(['tur', 'kisi']) // N+1 sorgu sorununu önler
-            ->filtrele($filtre)
-            ->orderBy('etiket')
-            ->paginate(10)
-            ->withQueryString(); // Sayfa değişince filtreler korunur
+        $cihazSorgusu = Cihaz::with(['tur', 'kisi.departman'])
+            ->filtrele($filtre);
 
-        $markalar = Cihaz::whereNotNull('marka')->distinct()->orderBy('marka')->pluck('marka');
-        $secenekler = $this->secenekler();
+        switch ($siralama) {
+            case 'kullanici':
+                $cihazSorgusu
+                    ->orderBy(Kisi::select('ad')->whereColumn('kisiler.kisi_id', 'cihaz.kullanici'))
+                    ->orderBy(Kisi::select('soyad')->whereColumn('kisiler.kisi_id', 'cihaz.kullanici'));
+                break;
+            case 'tur':
+                $cihazSorgusu->orderBy(
+                    DemirbasTuru::select('demirbas_turu')
+                        ->whereColumn('demirbas_turu.demirbas_id', 'cihaz.demirbas_turu')
+                );
+                break;
+            case 'departman':
+                $cihazSorgusu->orderBy(
+                    Departman::select('departman_ad')
+                        ->join('kisiler', 'kisiler.departman_id', '=', 'departman.departman_id')
+                        ->whereColumn('kisiler.kisi_id', 'cihaz.kullanici')
+                );
+                break;
+        }
+
+        $cihazlar = $cihazSorgusu
+            ->orderBy('cihaz.etiket')
+            ->paginate(50)
+            ->withQueryString();
+
+        $turler = DemirbasTuru::orderBy('demirbas_turu')->get();
+        $departmanlar = Departman::orderBy('departman_ad')->get();
         $departmanSecili = filled($filtre['departman'] ?? null);
         $aktifDepartman = $departmanSecili
-            ? $secenekler['departmanlar']->first(
+            ? $departmanlar->first(
                 fn (Departman $departman): bool => (string) $departman->departman_id === (string) $filtre['departman']
             )
             : null;
 
-        return view('cihaz.index', array_merge(
-            compact('cihazlar', 'markalar', 'filtre'),
-            $secenekler,
-            [
-                'departmanBasligi' => $aktifDepartman?->departman_ad
-                    ?? ($departmanSecili ? 'Departman bulunamadı' : 'Tüm Departmanlar'),
-            ]
-        ));
+        return view('cihaz.index', compact(
+            'cihazlar',
+            'filtre',
+            'siralama',
+            'turler',
+            'departmanlar',
+        ) + [
+            'departmanBasligi' => $aktifDepartman?->departman_ad
+                ?? ($departmanSecili ? 'Departman bulunamadı' : 'Tüm Departmanlar'),
+        ]);
     }
 
     /**

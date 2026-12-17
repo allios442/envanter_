@@ -69,9 +69,8 @@ it('shows users from every department on the users page', function () {
         ->assertSee('Ayarlar')
         ->assertSee('Kişi Ekle')
         ->assertSee('id="kisiEkleModal"', false)
-        ->assertSee('Tüm Departmanlar')
-        ->assertSee('data-bs-toggle="offcanvas"', false)
-        ->assertSee('id="appNavigation"', false)
+        ->assertDontSee('appNavigation')
+        ->assertDontSee('navbar-toggler')
         ->assertDontSee('Sayfalar')
         ->assertSee('Ayşe Demir')
         ->assertSee('Can Yılmaz')
@@ -138,7 +137,7 @@ it('searches by department without leaving the selected department filter', func
         ->assertSee('action="'.route('departman.goster', 1).'"', false);
 });
 
-it('filters devices by department from the sidebar', function () {
+it('filters devices by department from the fixed filter panel', function () {
     DB::table('departman')->insert([
         ['departman_id' => 1, 'departman_ad' => 'Finans'],
         ['departman_id' => 2, 'departman_ad' => 'Satış'],
@@ -160,13 +159,63 @@ it('filters devices by department from the sidebar', function () {
         ->assertSee('Kullanıcı')
         ->assertSee('Tür')
         ->assertSee('Durum')
+        ->assertSeeInOrder(['<th>Durum</th>', '<th>Departman</th>', '<th class="text-end">İşlemler</th>'], false)
+        ->assertSee('id="cihazFiltreleri"', false)
+        ->assertSee('name="departman"', false)
+        ->assertSee('name="demirbas_turu"', false)
+        ->assertSee('name="arama"', false)
+        ->assertSee('name="siralama"', false)
+        ->assertDontSee('appNavigation')
         ->assertSee('İşlemler')
         ->assertSee('— Finans', false)
         ->assertSee('101')
         ->assertSee('Atandı')
+        ->assertSeeInOrder(['Atandı', '<td>Finans</td>'], false)
         ->assertDontSee('202')
         ->assertDontSee('Boşta')
         ->assertSee('Satış');
+});
+
+it('sorts the device inventory by id, user, type, and department', function () {
+    DB::table('departman')->insert([
+        ['departman_id' => 1, 'departman_ad' => 'Bravo'],
+        ['departman_id' => 2, 'departman_ad' => 'Charlie'],
+        ['departman_id' => 3, 'departman_ad' => 'Alpha'],
+    ]);
+
+    DB::table('kisiler')->insert([
+        ['kisi_id' => 1, 'ad' => 'Charlie', 'soyad' => 'Kullanıcı', 'pozisyon' => null, 'departman_id' => 3],
+        ['kisi_id' => 2, 'ad' => 'Alice', 'soyad' => 'Kullanıcı', 'pozisyon' => null, 'departman_id' => 2],
+        ['kisi_id' => 3, 'ad' => 'Bob', 'soyad' => 'Kullanıcı', 'pozisyon' => null, 'departman_id' => 1],
+    ]);
+
+    DB::table('demirbas_turu')->insert([
+        ['demirbas_id' => 1, 'demirbas_turu' => 'Alpha'],
+        ['demirbas_id' => 2, 'demirbas_turu' => 'Beta'],
+        ['demirbas_id' => 3, 'demirbas_turu' => 'Charlie'],
+    ]);
+
+    DB::table('cihaz')->insert([
+        ['etiket' => 101, 'kullanici' => 1, 'demirbas_turu' => 2],
+        ['etiket' => 102, 'kullanici' => 2, 'demirbas_turu' => 3],
+        ['etiket' => 103, 'kullanici' => 3, 'demirbas_turu' => 1],
+    ]);
+
+    $this->get(route('cihaz.index', ['siralama' => 'etiket']))
+        ->assertOk()
+        ->assertSeeInOrder(['<strong>101</strong>', '<strong>102</strong>', '<strong>103</strong>'], false);
+
+    $this->get(route('cihaz.index', ['siralama' => 'kullanici']))
+        ->assertOk()
+        ->assertSeeInOrder(['<strong>102</strong>', '<strong>103</strong>', '<strong>101</strong>'], false);
+
+    $this->get(route('cihaz.index', ['siralama' => 'tur']))
+        ->assertOk()
+        ->assertSeeInOrder(['<strong>103</strong>', '<strong>101</strong>', '<strong>102</strong>'], false);
+
+    $this->get(route('cihaz.index', ['siralama' => 'departman']))
+        ->assertOk()
+        ->assertSeeInOrder(['<strong>101</strong>', '<strong>103</strong>', '<strong>102</strong>'], false);
 });
 
 it('shows all departments beside the device inventory title when no department is selected', function () {
@@ -177,6 +226,23 @@ it('shows all departments beside the device inventory title when no department i
     $this->get(route('cihaz.index'))
         ->assertOk()
         ->assertSee('— Tüm Departmanlar', false);
+});
+
+it('paginates the device inventory at fifty records per page', function () {
+    DB::table('cihaz')->insert(array_map(
+        fn (int $etiket): array => ['etiket' => $etiket],
+        range(1001, 1051)
+    ));
+
+    $this->get(route('cihaz.index'))
+        ->assertOk()
+        ->assertSee('1050')
+        ->assertDontSee('1051');
+
+    $this->get(route('cihaz.index', ['page' => 2]))
+        ->assertOk()
+        ->assertSee('1051')
+        ->assertDontSee('1001');
 });
 
 it('creates a user in the selected department from the all-users page', function () {
@@ -223,7 +289,8 @@ it('renders device creation and editing forms in detail-style cards', function (
 
     $this->get(route('cihaz.create'))
         ->assertOk()
-        ->assertSee('data-bs-toggle="offcanvas"', false)
+        ->assertDontSee('appNavigation')
+        ->assertDontSee('navbar-toggler')
         ->assertSee('Genel Bilgiler')
         ->assertSee('Donanım')
         ->assertSee('Yazılım ve Lisans')
