@@ -29,7 +29,7 @@ class AdminAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('ayarlar.index'));
+        return redirect()->route('anasayfa');
     }
 
     public function destroy(Request $request): RedirectResponse

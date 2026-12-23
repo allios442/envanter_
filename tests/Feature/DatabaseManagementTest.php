@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Admin;
 use App\Services\DatabaseBackupService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
@@ -23,17 +24,49 @@ beforeEach(function () {
         $table->integer('departman_id')->primary();
         $table->string('departman_ad', 60);
     });
+
+    $this->admin = Admin::create([
+        'name' => 'Test Admin',
+        'username' => 'test-admin',
+        'password' => 'test-password',
+    ]);
 });
 
-it('allows visitors to open settings without administrator authentication', function () {
+it('redirects visitors to the administrator login page', function () {
     $this->get(route('ayarlar.index'))
-        ->assertOk()
-        ->assertSee('Veritabanını dışa aktar');
+        ->assertRedirect(route('login'));
 });
 
-it('does not expose administrator login endpoints', function () {
-    $this->get('/admin/giris')->assertNotFound();
-    $this->post('/admin/giris')->assertNotFound();
+it('shows the administrator login page', function () {
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertSee('Yönetici Girişi')
+        ->assertSee(route('login.store'), false);
+});
+
+it('authenticates administrators with valid credentials', function () {
+    $this->get(route('ayarlar.index'))
+        ->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), [
+        'username' => $this->admin->username,
+        'password' => 'test-password',
+    ])
+        ->assertRedirect(route('anasayfa'));
+
+    $this->assertAuthenticatedAs($this->admin, 'admin');
+});
+
+it('rejects invalid administrator credentials', function () {
+    $this->from(route('login'))
+        ->post(route('login.store'), [
+            'username' => $this->admin->username,
+            'password' => 'wrong-password',
+        ])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors('username');
+
+    $this->assertGuest('admin');
 });
 
 it('creates administrator accounts with a username from the console', function () {
@@ -65,6 +98,7 @@ it('rejects administrator passwords shorter than six characters', function () {
 });
 
 it('requires an exact overwrite confirmation before importing a backup', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
 
     $backupService = Mockery::mock(DatabaseBackupService::class);
@@ -82,6 +116,7 @@ it('requires an exact overwrite confirmation before importing a backup', functio
 });
 
 it('backs up the current database before importing a validated archive', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
 
     $backupService = Mockery::mock(DatabaseBackupService::class);
@@ -109,6 +144,7 @@ it('backs up the current database before importing a validated archive', functio
 });
 
 it('keeps the automatic backup and reports a failed restore', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
 
     $backupService = Mockery::mock(DatabaseBackupService::class);
@@ -140,6 +176,7 @@ it('keeps the automatic backup and reports a failed restore', function () {
 });
 
 it('removes incomplete automatic backups when export fails before restore', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
 
     $backupService = Mockery::mock(DatabaseBackupService::class);
@@ -169,7 +206,8 @@ it('removes incomplete automatic backups when export fails before restore', func
         ->and(Storage::disk('local')->files('database-imports'))->toBeEmpty();
 });
 
-it('downloads a database export without an administrator login', function () {
+it('downloads a database export for an authenticated administrator', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
 
     $backupService = Mockery::mock(DatabaseBackupService::class);
@@ -185,7 +223,8 @@ it('downloads a database export without an administrator login', function () {
         ->assertDownload();
 });
 
-it('allows visitors to download the most recent pre-import backup', function () {
+it('allows administrators to download the most recent pre-import backup', function () {
+    $this->actingAs($this->admin, 'admin');
     Storage::fake('local');
     Storage::disk('local')->put('database-backups/20261215-100000.dump', 'database archive');
 
@@ -193,8 +232,13 @@ it('allows visitors to download the most recent pre-import backup', function () 
         ->assertDownload('envanter-onceki-veritabani.dump');
 });
 
-it('does not expose an administrator logout endpoint', function () {
-    $this->post('/admin/cikis')->assertNotFound();
+it('logs administrators out and invalidates their session', function () {
+    $this->actingAs($this->admin, 'admin');
+
+    $this->post(route('logout'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest('admin');
 });
 
 it('exports and restores PostgreSQL custom-format archives with a single transaction', function () {

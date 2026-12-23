@@ -11,7 +11,7 @@
         <div class="card shadow-sm w-100" style="max-width: 420px;">
             <div class="card-body p-4">
                 <h1 class="h4 mb-3">Yönetici Girişi</h1>
-                <p class="text-muted">Veritabanı yedekleme ve güncelleme işlemlerine erişin.</p>
+                <p class="text-muted">Envanter yönetimine devam etmek için yönetici hesabınızla giriş yapın.</p>
 
                 @if ($errors->any())
                     <div class="alert alert-danger">{{ $errors->first() }}</div>

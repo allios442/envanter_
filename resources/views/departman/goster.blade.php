@@ -18,15 +18,18 @@
 <form method="GET"
       action="{{ $aktif ? route('departman.goster', $aktif) : route('departman.goster') }}"
       class="card card-body mb-3">
+    <input type="hidden" name="per_page" value="{{ $perPage }}">
     <div class="row g-2 align-items-end">
-        <div class="col-md-9">
+        <div class="col-md-6">
             <label for="arama" class="form-label">Kullanıcı ara</label>
             <input id="arama" type="search" name="arama" class="form-control"
                    value="{{ $arama }}" placeholder="Ad soyad, departman veya pozisyon">
         </div>
-        <div class="col-md-3 d-flex gap-2">
+        <div class="col-md-6 d-flex gap-2">
             <button type="submit" class="btn btn-dark w-100">Ara</button>
-            <a href="{{ $aktif ? route('departman.goster', $aktif) : route('departman.goster') }}"
+            <a href="{{ $aktif
+                ? route('departman.goster', ['departman' => $aktif, 'per_page' => $perPage])
+                : route('departman.goster', ['per_page' => $perPage]) }}"
                class="btn btn-outline-secondary w-100">Temizle</a>
         </div>
     </div>
@@ -199,6 +202,9 @@
                 </tbody>
             </table>
         </div>
+    </div>
+    <div class="mt-3">
+        @include('components._sayfalama', ['paginator' => $kisiler, 'perPage' => $perPage])
     </div>
 
     {{-- ===== Düzenleme pencereleri (her kişi için bir modal) ===== --}}

@@ -57,7 +57,9 @@ class KisiController extends Controller
         $departmanId = $kisi->departman_id;
 
         DB::transaction(function () use ($kisi) {
-            Cihaz::where('kullanici', $kisi->kisi_id)->update(['kullanici' => null]);
+            Cihaz::where('kullanici', $kisi->kisi_id)
+                ->get()
+                ->each(fn (Cihaz $cihaz) => $cihaz->update(['kullanici' => null]));
             $kisi->delete();
         });
 

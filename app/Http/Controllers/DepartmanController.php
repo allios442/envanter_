@@ -16,9 +16,11 @@ class DepartmanController extends Controller
      */
     public function goster(Request $request, ?Departman $departman = null): View
     {
-        $arama = trim($request->validate([
+        $veriler = $request->validate([
             'arama' => ['nullable', 'string', 'max:100'],
-        ])['arama'] ?? '');
+        ]);
+        $perPage = $this->sayfaBasinaSatirSayisi($request);
+        $arama = trim($veriler['arama'] ?? '');
         $aranan = Str::lower($arama);
 
         $departmanlar = Departman::orderBy('departman_ad')->get();
@@ -40,8 +42,9 @@ class DepartmanController extends Controller
             })
             ->orderBy('ad')
             ->orderBy('soyad')
-            ->get();
+            ->paginate($perPage)
+            ->withQueryString();
 
-        return view('departman.goster', compact('departmanlar', 'aktif', 'kisiler', 'arama'));
+        return view('departman.goster', compact('departmanlar', 'aktif', 'kisiler', 'arama', 'perPage'));
     }
 }

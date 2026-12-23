@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Admin;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -228,21 +229,52 @@ it('shows all departments beside the device inventory title when no department i
         ->assertSee('— Tüm Departmanlar', false);
 });
 
-it('paginates the device inventory at fifty records per page', function () {
+it('paginates the device inventory using the selected page size', function () {
     DB::table('cihaz')->insert(array_map(
         fn (int $etiket): array => ['etiket' => $etiket],
         range(1001, 1051)
     ));
 
-    $this->get(route('cihaz.index'))
+    $this->actingAs(new Admin(['name' => 'Test Admin', 'username' => 'admin']), 'admin')
+        ->get(route('cihaz.index'))
         ->assertOk()
         ->assertSee('1050')
         ->assertDontSee('1051');
 
-    $this->get(route('cihaz.index', ['page' => 2]))
+    $this->get(route('cihaz.index', ['per_page' => 10]))
         ->assertOk()
-        ->assertSee('1051')
+        ->assertSee('value="10" selected', false)
+        ->assertSee('1010')
+        ->assertDontSee('1011');
+
+    $this->get(route('cihaz.index', ['per_page' => 10, 'page' => 2]))
+        ->assertOk()
+        ->assertSee('1011')
         ->assertDontSee('1001');
+});
+
+it('paginates users using the selected page size', function () {
+    DB::table('departman')->insert(['departman_id' => 1, 'departman_ad' => 'Finans']);
+
+    $kisiler = [];
+    for ($sira = 1; $sira <= 11; $sira++) {
+        $kisiler[] = [
+            'kisi_id' => $sira,
+            'ad' => sprintf('Kullanıcı %02d', $sira),
+            'soyad' => 'Test',
+            'pozisyon' => null,
+            'departman_id' => 1,
+        ];
+    }
+
+    DB::table('kisiler')->insert($kisiler);
+
+    $this->actingAs(new Admin(['name' => 'Test Admin', 'username' => 'admin']), 'admin')
+        ->get(route('departman.goster', ['per_page' => 10]))
+        ->assertOk()
+        ->assertSee('value="10" selected', false)
+        ->assertSee('Kullanıcı 10 Test')
+        ->assertDontSee('Kullanıcı 11 Test');
 });
 
 it('creates a user in the selected department from the all-users page', function () {
@@ -328,7 +360,21 @@ it('reveals each user\'s devices on demand', function () {
         ->assertSee('Üzerinde cihaz bulunmuyor.');
 });
 
-it('requires administrator login to open database settings', function () {
-    $this->get(route('ayarlar.index'))
-        ->assertRedirect(route('login'));
+it('requires administrator login for protected pages and actions', function () {
+    foreach ([
+        route('cihaz.index'),
+        route('cihaz.create'),
+        route('departman.goster'),
+        route('ayarlar.index'),
+    ] as $url) {
+        $this->get($url)->assertRedirect(route('login'));
+    }
+
+    foreach ([
+        route('cihaz.store'),
+        route('kisi.store_all'),
+        route('ayarlar.export'),
+    ] as $url) {
+        $this->post($url)->assertRedirect(route('login'));
+    }
 });

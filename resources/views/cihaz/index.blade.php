@@ -10,6 +10,7 @@
             <div class="card-header fw-semibold">Cihaz Filtreleri</div>
             <div class="card-body d-flex flex-column gap-3">
                 <input type="hidden" name="siralama" value="{{ $siralama }}">
+                <input type="hidden" name="per_page" value="{{ $perPage }}">
 
                 <div>
                     <label for="cihazDepartman" class="form-label">Departman</label>
@@ -46,7 +47,7 @@
 
                 <div class="d-grid gap-2">
                     <button type="submit" class="btn btn-dark">Filtrele</button>
-                    <a href="{{ route('cihaz.index', ['siralama' => $siralama]) }}"
+                    <a href="{{ route('cihaz.index', ['siralama' => $siralama, 'per_page' => $perPage]) }}"
                        class="btn btn-outline-secondary">Filtreleri Temizle</a>
                 </div>
             </div>
@@ -67,6 +68,7 @@
                             <input type="hidden" name="{{ $alan }}" value="{{ $deger }}">
                         @endif
                     @endforeach
+                    <input type="hidden" name="per_page" value="{{ $perPage }}">
                     <label for="cihazSiralama" class="visually-hidden">Cihazları sırala</label>
                     <select id="cihazSiralama" name="siralama" class="form-select">
                         <option value="etiket" @selected($siralama === 'etiket')>ID</option>
@@ -126,7 +128,7 @@
         </div>
 
         <div class="mt-3">
-            {{ $cihazlar->links() }}
+            @include('components._sayfalama', ['paginator' => $cihazlar, 'perPage' => $perPage])
         </div>
     </section>
 </div>
